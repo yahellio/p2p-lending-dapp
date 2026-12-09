@@ -1,0 +1,136 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum LoanStatus {
+  OPEN
+  CANCELLED
+  ACTIVE
+  REPAID
+  DEFAULTED
+}
+
+enum LoanEventType {
+  CREATED
+  ACCEPTED
+  REPAID
+  COLLATERAL_CLAIMED
+  CANCELLED
+}
+
+enum NotificationType {
+  OFFER_RECEIVED
+  OFFER_ACCEPTED
+  LOAN_REPAID
+  COLLATERAL_CLAIMED
+  DEADLINE_SOON
+  LOAN_OVERDUE
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  passwordHash  String
+  displayName   String
+  walletAddress String?        @unique
+  walletNonce   String?
+  createdAt     DateTime       @default(now())
+  requests      LoanRequest[]
+  notifications Notification[]
+}
+
+model Token {
+  address          String        @id
+  symbol           String
+  name             String
+  decimals         Int
+  priceId          String?
+  loans            Loan[]        @relation("LoanToken")
+  collateralLoans  Loan[]        @relation("CollateralToken")
+  requests         LoanRequest[] @relation("RequestLoanToken")
+  collateralOffers LoanRequest[] @relation("RequestCollateralToken")
+}
+
+model Loan {
+  id                     Int            @id
+  lender                 String
+  borrower               String?
+  loanTokenAddress       String
+  loanToken              Token          @relation("LoanToken", fields: [loanTokenAddress], references: [address])
+  principal              Decimal        @db.Decimal(78, 0)
+  collateralTokenAddress String
+  collateralToken        Token          @relation("CollateralToken", fields: [collateralTokenAddress], references: [address])
+  collateralAmount       Decimal        @db.Decimal(78, 0)
+  rateBps                Int
+  duration               Decimal        @db.Decimal(20, 0)
+  repaymentAmount        Decimal        @db.Decimal(78, 0)
+  deadline               Decimal?       @db.Decimal(20, 0)
+  status                 LoanStatus
+  createdAt              DateTime
+  updatedAt              DateTime       @updatedAt
+  events                 LoanEvent[]
+  notifications          Notification[]
+
+  @@index([status])
+  @@index([lender])
+  @@index([borrower])
+}
+
+model LoanEvent {
+  id          Int           @id @default(autoincrement())
+  loanId      Int
+  loan        Loan          @relation(fields: [loanId], references: [id])
+  type        LoanEventType
+  txHash      String
+  logIndex    Int
+  blockNumber Int
+  timestamp   DateTime
+
+  @@unique([txHash, logIndex])
+  @@index([loanId])
+}
+
+model LoanRequest {
+  id                     Int      @id @default(autoincrement())
+  authorId               String
+  author                 User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  loanTokenAddress       String
+  loanToken              Token    @relation("RequestLoanToken", fields: [loanTokenAddress], references: [address])
+  principal              Decimal  @db.Decimal(78, 0)
+  collateralTokenAddress String
+  collateralToken        Token    @relation("RequestCollateralToken", fields: [collateralTokenAddress], references: [address])
+  collateralAmount       Decimal  @db.Decimal(78, 0)
+  maxRateBps             Int
+  durationDays           Int
+  comment                String?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  @@index([authorId])
+}
+
+model Notification {
+  id        Int              @id @default(autoincrement())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  loanId    Int
+  loan      Loan             @relation(fields: [loanId], references: [id])
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  @@unique([userId, loanId, type])
+  @@index([userId, read])
+}
+
+model IndexerState {
+  id        Int @id @default(1)
+  lastBlock Int
+}
