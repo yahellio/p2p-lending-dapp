@@ -51,17 +51,13 @@ export function MarketsPage() {
     <Select
       className="h-9 w-auto text-[13px]"
       value={params[key] ?? ''}
-      onChange={(event) => update({ [key]: (event.target.value as Address) || undefined })}
-    >
-      <option value="">
-        {label}: {t.markets.any}
-      </option>
-      {tokens.map((token) => (
-        <option key={token.address} value={token.address}>
-          {label}: {token.symbol}
-        </option>
-      ))}
-    </Select>
+      options={[
+        { value: '', label: `${label}: ${t.markets.any}` },
+        ...tokens.map((token) => ({ value: token.address, label: `${label}: ${token.symbol}` })),
+      ]}
+      onChange={(value) => update({ [key]: (value as Address) || undefined })}
+      align="right"
+    />
   )
 
   return (

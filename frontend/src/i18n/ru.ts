@@ -81,7 +81,7 @@ export const ru: Dictionary = {
     registerSubtitle: 'Аккаунт нужен, чтобы публиковать заявки и получать уведомления о своих займах.',
     loginSubtitle: 'Войдите, чтобы управлять заявками и уведомлениями.',
     displayName: 'Имя',
-    email: 'Email',
+    email: 'Электронная почта',
     password: 'Пароль',
     passwordHint: 'не меньше 8 символов',
     register: 'Зарегистрироваться',

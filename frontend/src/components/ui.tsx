@@ -1,6 +1,7 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
 import { Link, type LinkProps } from 'react-router'
 import { useI18n } from '../i18n/context'
+import { Dropdown } from './Dropdown'
 
 const variants = {
   primary: 'bg-primary text-white hover:bg-primary-hover',
@@ -48,8 +49,117 @@ export function Input({ className = '', ...props }: InputHTMLAttributes<HTMLInpu
   return <input className={`${fieldClass} ${className}`} {...props} />
 }
 
-export function Select({ className = '', ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={`${fieldClass} cursor-pointer ${className}`} {...props} />
+export function CheckIcon({ className = 'size-4' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m5 12 4.5 4.5L19 7" />
+    </svg>
+  )
+}
+
+interface SelectOption<T extends string> {
+  value: T
+  label: ReactNode
+  icon?: ReactNode
+}
+
+interface SelectProps<T extends string> {
+  value: T
+  options: SelectOption<T>[]
+  onChange: (value: T) => void
+  className?: string
+  panelClassName?: string
+  align?: 'left' | 'right'
+  variant?: 'field' | 'pill'
+  ariaLabel?: string
+  disabled?: boolean
+}
+
+const selectTriggerBase =
+  'flex min-w-0 items-center gap-2 whitespace-nowrap text-left text-fg outline-none transition-colors disabled:pointer-events-none disabled:opacity-40'
+
+const selectTriggerVariants = {
+  field: 'rounded-lg border border-transparent bg-field px-3 hover:bg-hover focus-visible:border-ring',
+  pill: 'rounded-full bg-hover py-1.5 pr-2 pl-2 text-[13px] hover:bg-active',
+}
+
+export function Select<T extends string>({
+  value,
+  options,
+  onChange,
+  className = '',
+  panelClassName = 'w-max min-w-full',
+  align = 'left',
+  variant = 'field',
+  ariaLabel,
+  disabled,
+}: SelectProps<T>) {
+  const selected = options.find((option) => option.value === value)
+
+  return (
+    <Dropdown
+      align={align}
+      className={panelClassName}
+      trigger={(open) => (
+        <button
+          type="button"
+          className={`${selectTriggerBase} ${selectTriggerVariants[variant]} ${className}`}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-label={ariaLabel}
+          disabled={disabled}
+        >
+          {selected?.icon}
+          <span className="min-w-0 flex-1 truncate">{selected?.label}</span>
+          <svg
+            viewBox="0 0 24 24"
+            className={`size-3.5 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+      )}
+    >
+      {(close) => (
+        <div role="listbox" className="flex flex-col">
+          {options.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="option"
+              aria-selected={option.value === value}
+              onClick={() => {
+                onChange(option.value)
+                close()
+              }}
+              className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] transition-colors ${
+                option.value === value ? 'bg-hover text-fg' : 'text-muted hover:bg-hover hover:text-fg'
+              }`}
+            >
+              {option.icon}
+              <span className="min-w-0 flex-1 truncate">{option.label}</span>
+              {option.value === value && <CheckIcon className="size-4 shrink-0 text-primary" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </Dropdown>
+  )
 }
 
 export function Textarea(props: InputHTMLAttributes<HTMLTextAreaElement>) {

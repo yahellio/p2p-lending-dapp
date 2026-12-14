@@ -1,0 +1,25 @@
+@startuml
+!pragma layout smetana
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 13
+skinparam dpi 220
+skinparam state {
+  BackgroundColor white
+  BorderColor black
+}
+state "Открыто" as Open
+state "Активно" as Active
+state "Отменено" as Cancelled
+state "Погашено" as Repaid
+state "Просрочено" as Defaulted
+[*] --> Open : создать предложение
+Open --> Active : принять предложение
+Open --> Cancelled : отменить предложение
+Active --> Repaid : погасить до срока
+Active --> Defaulted : взыскать залог после срока
+Repaid --> [*]
+Defaulted --> [*]
+Cancelled --> [*]
+@enduml

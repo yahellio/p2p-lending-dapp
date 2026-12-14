@@ -1,0 +1,121 @@
+﻿@startuml
+!pragma layout smetana
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 11
+skinparam dpi 220
+skinparam linetype ortho
+skinparam nodesep 35
+skinparam ranksep 50
+hide circle
+skinparam class {
+  BackgroundColor white
+  BorderColor black
+
+}
+top to bottom direction
+
+entity "User" as User {
+  * id : UUID <<PK>>
+  --
+  email : String <<UQ>>
+  passwordHash : String
+  displayName : String
+  walletAddress : String <<UQ>>
+  walletNonce : String
+  createdAt : DateTime
+}
+
+entity "Token" as Token {
+  * address : String <<PK>>
+  --
+  symbol : String
+  name : String
+  decimals : Int
+  priceId : String
+}
+
+entity "Loan" as Loan {
+  * id : Int <<PK>>
+  --
+  lender : String
+  borrower : String
+  loanTokenAddress : String <<FK>>
+  principal : Decimal(78,0)
+  collateralTokenAddress : String <<FK>>
+  collateralAmount : Decimal(78,0)
+  rateBps : Int
+  duration : Decimal(20,0)
+  repaymentAmount : Decimal(78,0)
+  deadline : Decimal(20,0)
+  status : LoanStatus
+  createdAt : DateTime
+  updatedAt : DateTime
+}
+
+entity "LoanEvent" as LoanEvent {
+  * id : Int <<PK>>
+  --
+  loanId : Int <<FK>>
+  type : LoanEventType
+  txHash : String
+  logIndex : Int
+  blockNumber : Int
+  timestamp : DateTime
+}
+
+entity "LoanRequest" as LoanRequest {
+  * id : Int <<PK>>
+  --
+  authorId : UUID <<FK>>
+  loanTokenAddress : String <<FK>>
+  principal : Decimal(78,0)
+  collateralTokenAddress : String <<FK>>
+  collateralAmount : Decimal(78,0)
+  maxRateBps : Int
+  durationDays : Int
+  comment : String
+  createdAt : DateTime
+  updatedAt : DateTime
+}
+
+entity "Notification" as Notification {
+  * id : Int <<PK>>
+  --
+  userId : UUID <<FK>>
+  type : NotificationType
+  loanId : Int <<FK>>
+  read : Boolean
+  createdAt : DateTime
+}
+
+entity "IndexerState" as IndexerState {
+  * id : Int <<PK>>
+  --
+  lastBlock : Int
+}
+
+User ||--o{ LoanRequest : "публикует"
+User ||--o{ Notification : "получает"
+Token ||--o{ Loan : "токен займа"
+Token ||--o{ Loan : "токен залога"
+Token ||--o{ LoanRequest : "токен займа"
+Token ||--o{ LoanRequest : "токен залога"
+Loan ||--o{ LoanEvent : "содержит"
+Loan ||--o{ Notification : "уведомления по займу"
+
+note right of Loan
+  lender и borrower — адреса кошельков,
+  логически соответствуют User.walletAddress
+  (внешний ключ в БД не задан)
+end note
+note right of LoanEvent
+  уникальность (txHash, logIndex)
+end note
+note right of Notification
+  уникальность (userId, loanId, type)
+end note
+@enduml
+
+

@@ -1,0 +1,80 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: p2p
+      POSTGRES_PASSWORD: p2p
+      POSTGRES_DB: p2p_lending
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U p2p -d p2p_lending"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:latest
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["anvil --host 0.0.0.0 --chain-id 31337 --block-time 1"]
+    ports:
+      - "8545:8545"
+    healthcheck:
+      test: ["CMD-SHELL", "cast block-number --rpc-url http://127.0.0.1:8545 >/dev/null 2>&1"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  deploy:
+    image: ghcr.io/foundry-rs/foundry:latest
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        until cast block-number --rpc-url http://anvil:8545 >/dev/null 2>&1; do sleep 1; done
+        forge script script/Deploy.s.sol --rpc-url http://anvil:8545 --broadcast --unlocked --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+    working_dir: /app
+    volumes:
+      - ./contracts:/app
+    depends_on:
+      anvil:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    build: ./backend
+    environment:
+      PORT: 3000
+      CORS_ORIGIN: http://localhost:5173
+      DATABASE_URL: postgresql://p2p:p2p@db:5432/p2p_lending
+      JWT_SECRET: ${JWT_SECRET:-local-demo-jwt-secret-change-me-1234567890}
+      RPC_URL: http://anvil:8545
+      CHAIN_ID: 31337
+      CONTRACT_ADDRESS: 0x5FbDB2315678afecb367f032d93F642f64180aa3
+      START_BLOCK: 0
+      CONFIRMATIONS: 0
+      POLL_INTERVAL_MS: 2000
+      LOG_BLOCK_RANGE: 500
+      TOKENS: 0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512:usd-coin,0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0:ethereum,0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9:bitcoin
+    depends_on:
+      db:
+        condition: service_healthy
+      deploy:
+        condition: service_completed_successfully
+    ports:
+      - "3000:3000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:3000
+        VITE_CHAIN_ID: 31337
+        VITE_RPC_URL: http://localhost:8545
+        VITE_CONTRACT_ADDRESS: 0x5FbDB2315678afecb367f032d93F642f64180aa3
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  db-data:

@@ -3,6 +3,7 @@ import type { Token } from '../api/types'
 import { useTokenBalance } from '../chain/hooks'
 import { useI18n } from '../i18n/context'
 import { parseAmount, toUsd } from '../lib/format'
+import { Select } from './ui'
 import { TokenIcon } from './TokenIcon'
 
 interface AmountInputProps {
@@ -32,20 +33,19 @@ export function AmountInput({ label, tokens, token, onToken, value, onValue, sho
           onChange={(event) => onValue(event.target.value.replace(',', '.'))}
           className="w-full min-w-0 bg-transparent text-2xl font-light outline-none placeholder:text-subtle"
         />
-        <label className="flex shrink-0 items-center gap-2 rounded-full bg-hover py-1.5 pr-2 pl-2">
-          {token && <TokenIcon symbol={token.symbol} />}
-          <select
-            value={token?.address ?? ''}
-            onChange={(event) => onToken(event.target.value as Address)}
-            className="cursor-pointer bg-transparent text-[13px] outline-none"
-          >
-            {tokens.map((option) => (
-              <option key={option.address} value={option.address} className="bg-raised">
-                {option.symbol}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select
+          variant="pill"
+          className="shrink-0"
+          value={token?.address ?? ''}
+          options={tokens.map((option) => ({
+            value: option.address,
+            label: option.symbol,
+            icon: <TokenIcon symbol={option.symbol} />,
+          }))}
+          onChange={(value) => onToken(value as Address)}
+          align="right"
+          panelClassName="w-44"
+        />
       </div>
       <div className="mt-2 flex items-center justify-between text-xs text-subtle">
         <span>{fmt.usd(usd)}</span>

@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useI18n } from '../i18n/context'
 import { Dropdown } from './Dropdown'
-import { Segmented } from './ui'
+import { CheckIcon } from './ui'
 
 type Theme = 'dark' | 'light'
 
@@ -9,19 +9,41 @@ const THEME_KEY = 'theme'
 
 const currentTheme = (): Theme => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark')
 
+function PreferenceOption({
+  selected,
+  onClick,
+  children,
+}: {
+  selected: boolean
+  onClick: () => void
+  children: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-[13px] transition-colors ${
+        selected ? 'bg-hover text-fg' : 'text-muted hover:bg-hover hover:text-fg'
+      }`}
+    >
+      <span>{children}</span>
+      {selected && <CheckIcon className="size-4 text-primary" />}
+    </button>
+  )
+}
+
 export function PreferencesMenu() {
   const { t, language, setLanguage } = useI18n()
   const [theme, setTheme] = useState(currentTheme)
 
-  const changeTheme = (next: Theme) => {
-    document.documentElement.dataset.theme = next
-    localStorage.setItem(THEME_KEY, next)
-    setTheme(next)
-  }
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem(THEME_KEY, theme)
+  }, [theme])
 
   return (
     <Dropdown
-      className="w-60"
+      className="w-60 max-sm:left-0 max-sm:right-auto"
       trigger={() => (
         <button
           type="button"
@@ -37,27 +59,43 @@ export function PreferencesMenu() {
     >
       {() => (
         <div className="flex flex-col gap-3 p-2">
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1">
             <span className="text-xs text-subtle">{t.preferences.language}</span>
-            <Segmented
-              options={[
-                { value: 'en', label: 'English' },
-                { value: 'ru', label: 'Русский' },
-              ]}
-              value={language}
-              onChange={setLanguage}
-            />
+            <div className="-mx-2 flex flex-col gap-0.5">
+              {(
+                [
+                  { value: 'en', label: 'English' },
+                  { value: 'ru', label: 'Русский' },
+                ] as const
+              ).map((option) => (
+                <PreferenceOption
+                  key={option.value}
+                  selected={language === option.value}
+                  onClick={() => setLanguage(option.value)}
+                >
+                  {option.label}
+                </PreferenceOption>
+              ))}
+            </div>
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-1">
             <span className="text-xs text-subtle">{t.preferences.theme}</span>
-            <Segmented
-              options={[
-                { value: 'dark', label: t.preferences.dark },
-                { value: 'light', label: t.preferences.light },
-              ]}
-              value={theme}
-              onChange={changeTheme}
-            />
+            <div className="-mx-2 flex flex-col gap-0.5">
+              {(
+                [
+                  { value: 'dark', label: t.preferences.dark },
+                  { value: 'light', label: t.preferences.light },
+                ] as const
+              ).map((option) => (
+                <PreferenceOption
+                  key={option.value}
+                  selected={theme === option.value}
+                  onClick={() => setTheme(option.value)}
+                >
+                  {option.label}
+                </PreferenceOption>
+              ))}
+            </div>
           </div>
         </div>
       )}

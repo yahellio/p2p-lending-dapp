@@ -64,26 +64,18 @@ export function RequestsPage() {
         <Select
           className="h-9 w-auto text-[13px]"
           value={filters.loanToken ?? ''}
-          onChange={(event) => update({ loanToken: (event.target.value as Address) || undefined })}
-        >
-          <option value="">{t.requests.anyToken}</option>
-          {tokens.map((token) => (
-            <option key={token.address} value={token.address}>
-              {token.symbol}
-            </option>
-          ))}
-        </Select>
+          options={[
+            { value: '', label: t.requests.anyToken },
+            ...tokens.map((token) => ({ value: token.address, label: token.symbol })),
+          ]}
+          onChange={(value) => update({ loanToken: (value as Address) || undefined })}
+        />
         <Select
           className="h-9 w-auto text-[13px]"
-          value={filters.sort}
-          onChange={(event) => update({ sort: event.target.value as RequestsParams['sort'] })}
-        >
-          {sorts.map((sort) => (
-            <option key={sort} value={sort}>
-              {t.requests.sortBy(t.requests.sorts[sort])}
-            </option>
-          ))}
-        </Select>
+          value={filters.sort ?? 'createdAt'}
+          options={sorts.map((sort) => ({ value: sort, label: t.requests.sortBy(t.requests.sorts[sort]) }))}
+          onChange={(value) => update({ sort: value })}
+        />
         <Button
           variant="secondary"
           size="sm"

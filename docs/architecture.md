@@ -278,4 +278,7 @@ src/
 ## 11. Запуск
 
 Локально: anvil → `forge script` деплой → `backend` (`prisma migrate`, `start:dev`) → `frontend` (`dev`).
+Docker: `docker compose up --build` поднимает PostgreSQL, anvil, одноразовый деплой контрактов, backend и
+frontend. Приложение доступно на `http://localhost:5173`; для очистки базы и повторного деплоя используется
+`docker compose down -v`.
 Демо: контракты в Sepolia, RPC Alchemy. Подробные команды в `README.md`.

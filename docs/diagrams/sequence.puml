@@ -1,0 +1,41 @@
+@startuml
+!pragma layout smetana
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName "Times New Roman"
+skinparam defaultFontSize 11
+skinparam dpi 220
+skinparam sequence {
+  ParticipantBackgroundColor white
+  ParticipantBorderColor black
+  ActorBackgroundColor white
+  LifeLineBorderColor black
+  ArrowColor black
+}
+autonumber
+
+actor "Пользователь" as User
+participant "Клиент\nReact" as Client
+participant "Кошелёк\nMetaMask" as Wallet
+participant "Смарт-контракт\nP2PLending" as Contract
+participant "Сервер\nNestJS" as Server
+database "PostgreSQL" as DB
+
+User -> Client : выбрать предложение
+Client -> Wallet : approve залога
+Wallet --> Client : подпись
+Client -> Wallet : acceptLoan(id)
+Wallet -> Contract : acceptLoan(id)
+Contract -> Contract : проверка состояния
+Contract --> Wallet : заём выдан
+Wallet --> Client : подтверждение
+Client -> Server : GET /loans/{id}
+Server -> DB : SELECT
+DB --> Server : данные займа
+Server --> Client : JSON
+Server -> Contract : eth_getLogs
+Contract --> Server : LoanAccepted
+Server -> DB : сохранить событие
+Server -> Client : notification (WebSocket)
+Client --> User : обновить интерфейс
+@enduml
