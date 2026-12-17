@@ -14,12 +14,13 @@ skinparam sequence {
 }
 autonumber
 
-actor "Пользователь" as User
+actor "Заёмщик" as User
 participant "Клиент\nReact" as Client
 participant "Кошелёк\nMetaMask" as Wallet
 participant "Смарт-контракт\nP2PLending" as Contract
 participant "Сервер\nNestJS" as Server
 database "PostgreSQL" as DB
+actor "Кредитор" as Lender
 
 User -> Client : выбрать предложение
 Client -> Wallet : approve залога
@@ -29,13 +30,14 @@ Wallet -> Contract : acceptLoan(id)
 Contract -> Contract : проверка состояния
 Contract --> Wallet : заём выдан
 Wallet --> Client : подтверждение
+Server -> Contract : eth_getLogs
+Contract --> Server : LoanAccepted
+Server -> DB : сохранить заём, событие и уведомление
+DB --> Server : commit
+Server -> Lender : WebSocket: OFFER_ACCEPTED
 Client -> Server : GET /loans/{id}
 Server -> DB : SELECT
 DB --> Server : данные займа
 Server --> Client : JSON
-Server -> Contract : eth_getLogs
-Contract --> Server : LoanAccepted
-Server -> DB : сохранить событие
-Server -> Client : notification (WebSocket)
 Client --> User : обновить интерфейс
 @enduml
